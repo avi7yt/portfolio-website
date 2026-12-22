@@ -52,7 +52,7 @@ export const featured = [
     source: 'https://github.com/avi7yt/Flowdo',
     fullAlt: 'Flowdo landing page: the headline “Organize your life. One task at a time.” next to a card listing today’s three tasks and 82% weekly completion.',
     detailAlt: 'Close-up of Flowdo’s task card: a completed task struck through, two open tasks with category tags, and a weekly completion bar at 82%.',
-    caption: 'The hero card is a small working preview of the product: tags, a done state and a progress figure.',
+    caption: 'The hero card is a small working preview of the product: tags, a done state and a progress figure',
   },
   {
     id: 'pulsar',
@@ -66,6 +66,6 @@ export const featured = [
     source: 'https://github.com/avi7yt/Pulsar-Landing-Page',
     fullAlt: 'Pulsar landing page: the headline “Ship real-time. Skip the plumbing.” next to a terminal panel showing an event broadcast to three edge regions.',
     detailAlt: 'Close-up of Pulsar’s terminal panel: an order event received and broadcast to three clients in 9, 14 and 22 milliseconds.',
-    caption: 'Instead of a diagram, a monospaced log shows what the product does, line by line.',
+    caption: 'Instead of a diagram, a monospaced log shows what the product does, line by line',
   },
 ] as const;

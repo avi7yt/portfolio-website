@@ -20,7 +20,7 @@ const color: Record<Status, 'success' | 'warning' | 'default' | 'accent'> = {
       <li class="index__row">
         <span class="index__name">
           {p.href
-            ? <a href={p.href} target="_blank" rel="noopener">{p.name}<ArrowUpRight width={13} height={13} aria-hidden="true" /></a>
+            ? <a href={p.href} data-demo={p.name.toLowerCase()} data-demo-name={p.name}>{p.name}<ArrowUpRight width={13} height={13} aria-hidden="true" /></a>
             : <>{p.name}<span class="index__nolink">no public link</span></>}
         </span>
         <span class="index__what">{p.what}</span>

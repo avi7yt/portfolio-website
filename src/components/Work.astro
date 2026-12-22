@@ -1,7 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
-import { Chip, Link } from '@heroui/react';
-import { ArrowUpRight, LogoGithub } from '@gravity-ui/icons';
+import { Link } from '@heroui/react';
+import { LogoGithub } from '@gravity-ui/icons';
 import ProjectShot from './ProjectShot';
 import Facts from './Facts.astro';
 import { featured } from '../data/site';
@@ -43,17 +43,13 @@ const projects = await Promise.all(
         <div class="project__intro">
           <div class="project__head">
             <h3 class="project__name" id={`${p.id}-title`}>{p.name}</h3>
-            <Chip color="success" variant="soft" size="sm">
-              <span class="inline-block size-1.5 rounded-full bg-success mx-0.5" aria-hidden="true"></span>
-              <Chip.Label>Live</Chip.Label>
-            </Chip>
+            <span class="status"><span class="status__dot" aria-hidden="true"></span>Live</span>
           </div>
           <p class="project__lede">{p.lede}</p>
           <p class="project__links">
-            <Link href={p.live} target="_blank" rel="noopener" className="mono text-sm gap-1 underline decoration-1 underline-offset-4">
-              Open {p.name}
-              <Link.Icon><ArrowUpRight /></Link.Icon>
-            </Link>
+            <a class="demo-link" href={p.live} data-demo={p.id} data-demo-name={p.name}>
+              Try {p.name} live
+            </a>
             <Link href={p.source} target="_blank" rel="noopener" className="mono text-sm gap-1.5 text-muted">
               <LogoGithub width={14} height={14} />
               Source

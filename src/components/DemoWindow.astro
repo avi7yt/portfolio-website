@@ -1,0 +1,167 @@
+---
+import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
+---
+<!--
+  Live demo window. Any link with data-demo opens its href here instead of a new tab.
+  The window grows out of the project's screenshot (or the row that was clicked) and
+  shrinks back into it on close. Modified clicks (Cmd/Ctrl/Shift, middle) still open a tab.
+-->
+<dialog class="demo" id="demo" aria-labelledby="demo-name">
+  <div class="demo__scrim" data-close></div>
+  <div class="demo__window" role="document">
+    <div class="demo__bar">
+      <p class="demo__title">
+        <span class="demo__name" id="demo-name"></span>
+        <span class="demo__url"></span>
+      </p>
+      <a class="demo__tab" href="#" target="_blank" rel="noopener">
+        New tab<ArrowUpRight width={13} height={13} aria-hidden="true" />
+      </a>
+      <button class="demo__close" type="button" data-close aria-label="Close demo">
+        <Xmark width={16} height={16} aria-hidden="true" />
+      </button>
+      <span class="demo__progress" aria-hidden="true"></span>
+    </div>
+    <div class="demo__view">
+      <img class="demo__shot" alt="" decoding="async" hidden />
+      <iframe class="demo__frame" title="" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('demo') as HTMLDialogElement;
+  const win = dialog.querySelector<HTMLElement>('.demo__window')!;
+  const scrim = dialog.querySelector<HTMLElement>('.demo__scrim')!;
+  const frame = dialog.querySelector<HTMLIFrameElement>('.demo__frame')!;
+  const shot = dialog.querySelector<HTMLImageElement>('.demo__shot')!;
+  const nameEl = dialog.querySelector<HTMLElement>('.demo__name')!;
+  const urlEl = dialog.querySelector<HTMLElement>('.demo__url')!;
+  const tab = dialog.querySelector<HTMLAnchorElement>('.demo__tab')!;
+
+  const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let origin: HTMLElement | null = null;
+  let trigger: HTMLElement | null = null;
+  let winAnim: Animation | null = null;
+  let scrimAnim: Animation | null = null;
+  let closing = false;
+
+  // Where the window comes from: the project's screenshot if there is one, else the clicked row.
+  function findOrigin(link: HTMLElement, id: string) {
+    const article = document.getElementById(`${id}-title`)?.closest('article');
+    const fromShot = link.closest('article') ? article?.querySelector<HTMLElement>('.shot__frame') : null;
+    return fromShot ?? link.closest<HTMLElement>('li, article') ?? link;
+  }
+
+  // Transform that maps the window's resting box onto the origin box, scaled uniformly by width.
+  function fromOrigin() {
+    const a = origin!.getBoundingClientRect();
+    const b = win.getBoundingClientRect();
+    const s = Math.min(1, Math.max(0.25, a.width / b.width));
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+    const dy = a.top + (b.height * s) / 2 - (b.top + b.height / 2);
+    return `translate(${dx}px, ${dy}px) scale(${s})`;
+  }
+
+  function open(link: HTMLAnchorElement) {
+    const id = link.dataset.demo!;
+    const url = new URL(link.href);
+    trigger = link;
+    origin = findOrigin(link, id);
+
+    nameEl.textContent = link.dataset.demoName ?? id;
+    urlEl.textContent = url.host;
+    tab.href = url.href;
+    frame.title = `${nameEl.textContent}, live site`;
+
+    // Show the screenshot while the live site loads, so the morph has something to carry.
+    const still = document
+      .getElementById(`${id}-title`)
+      ?.closest('article')
+      ?.querySelector<HTMLImageElement>('img[data-view="full"]');
+    shot.hidden = !still;
+    if (still) shot.src = still.currentSrc || still.src;
+
+    dialog.dataset.state = 'loading';
+    frame.src = url.href;
+    closing = false;
+    dialog.showModal();
+
+    if (reduced.matches) {
+      winAnim = win.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+      scrimAnim = scrim.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+      return;
+    }
+    winAnim = win.animate(
+      [
+        { transform: fromOrigin(), opacity: 0 },
+        { opacity: 1, offset: 0.25 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 560, easing: EASE },
+    );
+    scrimAnim = scrim.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' });
+  }
+
+  function finish() {
+    dialog.close();
+    frame.src = 'about:blank';
+    delete dialog.dataset.state;
+    trigger?.focus({ preventScroll: true });
+    closing = false;
+  }
+
+  function close() {
+    if (closing || !dialog.open) return;
+    closing = true;
+
+    // Interrupted mid-open: run the same motion backwards from where it is now.
+    if (winAnim?.playState === 'running' && scrimAnim) {
+      winAnim.reverse();
+      scrimAnim.reverse();
+      winAnim.onfinish = finish;
+      return;
+    }
+
+    const opts = { duration: reduced.matches ? 160 : 380, easing: reduced.matches ? 'ease-out' : EASE, fill: 'forwards' as const };
+    winAnim = reduced.matches
+      ? win.animate({ opacity: [1, 0] }, opts)
+      : win.animate(
+          [
+            { transform: 'none', opacity: 1 },
+            { opacity: 1, offset: 0.7 },
+            { transform: fromOrigin(), opacity: 0 },
+          ],
+          opts,
+        );
+    scrimAnim = scrim.animate({ opacity: [1, 0] }, { ...opts, easing: 'ease-out' });
+    winAnim.onfinish = () => {
+      finish();
+      winAnim?.cancel();
+      scrimAnim?.cancel();
+    };
+  }
+
+  frame.addEventListener('load', () => {
+    if (frame.src !== 'about:blank' && dialog.open) dialog.dataset.state = 'ready';
+  });
+
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-demo]');
+    if (!link) return;
+    // Respect the visitor's own intent to open a tab or window.
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    open(link);
+  });
+
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault(); // Escape: animate out instead of vanishing
+    close();
+  });
+  dialog.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('[data-close]')) close();
+  });
+</script>

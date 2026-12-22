@@ -6,7 +6,7 @@ import { person, socials } from '../data/site';
 ---
 <section class="contact col" id="contact" aria-labelledby="contact-title">
   <h2 id="contact-title">Hiring for an internship, or have a project in mind?</h2>
-  <p class="contact__lede">Email is the fastest way to reach me.</p>
+  <p class="contact__lede">Email is the fastest way to reach me</p>
   <div class="mail">
     <a class="mail__addr" href={`mailto:${person.email}`}>{person.email}</a>
     <CopyEmail client:visible email={person.email} />

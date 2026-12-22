@@ -39,7 +39,7 @@ export default function ProjectShot({ name, full, detail, caption, eager }: Prop
         {img('detail', detail)}
       </div>
       <div className="shot__bar">
-        <figcaption>{view === 'detail' ? caption : `The ${name} landing page.`}</figcaption>
+        <figcaption>{view === 'detail' ? caption : `The ${name} landing page`}</figcaption>
         <ToggleButtonGroup
           aria-label={`${name} screenshot view`}
           size="sm"
