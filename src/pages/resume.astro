@@ -68,6 +68,7 @@ const other = projectIndex.filter((p) => !featuredNames.has(p.name));
       </div>
     </section>
 
+    <div class="cv__split">
     <section class="cv__section" aria-labelledby="cv-education">
       <h2 id="cv-education">Education</h2>
       <dl class="cv__pairs">
@@ -81,6 +82,7 @@ const other = projectIndex.filter((p) => !featuredNames.has(p.name));
         {tools.map((t) => <div><dt>{t.group}</dt><dd>{t.items}</dd></div>)}
       </dl>
     </section>
+    </div>
   </main>
 
   <footer class="col foot">
