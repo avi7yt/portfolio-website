@@ -1,0 +1,63 @@
+---
+import { getImage } from 'astro:assets';
+import { Chip, Link } from '@heroui/react';
+import { ArrowUpRight, LogoGithub } from '@gravity-ui/icons';
+import ProjectShot from './ProjectShot';
+import Facts from './Facts.astro';
+import { featured } from '../data/site';
+import flowdo from '../assets/flowdo.webp';
+import flowdoDetail from '../assets/flowdo-detail.webp';
+import pulsar from '../assets/pulsar.webp';
+import pulsarDetail from '../assets/pulsar-detail.webp';
+
+const images = {
+  flowdo: { full: flowdo, detail: flowdoDetail },
+  pulsar: { full: pulsar, detail: pulsarDetail },
+} as const;
+
+async function toImg(src: ImageMetadata, alt: string) {
+  const widths = [640, 960, 1400].filter((w) => w <= src.width);
+  const out = await getImage({ src, widths, format: 'webp' });
+  return { src: out.src, srcset: out.srcSet.attribute, width: src.width, height: src.height, alt };
+}
+
+const projects = await Promise.all(
+  featured.map(async (p, i) => ({
+    ...p,
+    eager: i === 0,
+    full: await toImg(images[p.id].full, p.fullAlt),
+    detail: await toImg(images[p.id].detail, p.detailAlt),
+  })),
+);
+---
+<section class="section col" id="work" aria-labelledby="work-title">
+  <div class="section__head">
+    <h2 id="work-title">Selected work</h2>
+    <span class="count">{String(projects.length).padStart(2, '0')} live</span>
+  </div>
+
+  {projects.map((p) => (
+    <article class="project" aria-labelledby={`${p.id}-title`}>
+      <ProjectShot client:visible name={p.name} full={p.full} detail={p.detail} caption={p.caption} eager={p.eager} />
+      <div class="project__head">
+        <h3 class="project__name" id={`${p.id}-title`}>{p.name}</h3>
+        <Chip color="success" variant="soft" size="sm">
+          <span class="inline-block size-1.5 rounded-full bg-success mx-0.5" aria-hidden="true"></span>
+          <Chip.Label>Live</Chip.Label>
+        </Chip>
+      </div>
+      <p class="project__lede">{p.lede}</p>
+      <Facts items={[...p.facts]} />
+      <p class="project__links">
+        <Link href={p.live} target="_blank" rel="noopener" className="mono text-sm gap-1 underline decoration-1 underline-offset-4">
+          Open {p.name}
+          <Link.Icon><ArrowUpRight /></Link.Icon>
+        </Link>
+        <Link href={p.source} target="_blank" rel="noopener" className="mono text-sm gap-1.5 text-muted">
+          <LogoGithub width={14} height={14} />
+          Source
+        </Link>
+      </p>
+    </article>
+  ))}
+</section>

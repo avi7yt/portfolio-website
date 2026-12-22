@@ -1,0 +1,34 @@
+---
+import { Chip } from '@heroui/react';
+import { ArrowUpRight } from '@gravity-ui/icons';
+import { projectIndex, type Status } from '../data/site';
+
+const color: Record<Status, 'success' | 'warning' | 'default' | 'accent'> = {
+  Live: 'success',
+  'In progress': 'warning',
+  Practice: 'default',
+  Delivered: 'default',
+};
+---
+<section class="section col" aria-labelledby="index-title">
+  <div class="section__head">
+    <h2 id="index-title">All projects</h2>
+    <span class="count">{String(projectIndex.length).padStart(2, '0')}</span>
+  </div>
+  <ul class="index">
+    {projectIndex.map((p) => (
+      <li class="index__row">
+        <span class="index__name">
+          {p.href
+            ? <a href={p.href} target="_blank" rel="noopener">{p.name}<ArrowUpRight width={13} height={13} aria-hidden="true" /></a>
+            : <>{p.name}<span class="index__nolink">no public link</span></>}
+        </span>
+        <span class="index__what">{p.what}</span>
+        <span class="index__stack">{p.stack}</span>
+        <span class="index__status">
+          <Chip size="sm" variant="soft" color={color[p.status]}>{p.status}</Chip>
+        </span>
+      </li>
+    ))}
+  </ul>
+</section>

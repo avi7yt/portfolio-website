@@ -1,0 +1,29 @@
+---
+import { Link } from '@heroui/react';
+import { ArrowUpRight } from '@gravity-ui/icons';
+import CopyEmail from './CopyEmail';
+import { person, socials } from '../data/site';
+---
+<section class="contact col" id="contact" aria-labelledby="contact-title">
+  <h2 id="contact-title">Hiring for an internship, or have a project in mind?</h2>
+  <p class="contact__lede">Email is the fastest way to reach me.</p>
+  <div class="mail">
+    <a class="mail__addr" href={`mailto:${person.email}`}>{person.email}</a>
+    <CopyEmail client:visible email={person.email} />
+  </div>
+  <ul class="socials">
+    {socials.map((s) => (
+      <li>
+        <Link href={s.href} target="_blank" rel="noopener" className="mono text-sm gap-1">
+          {s.label}
+          <Link.Icon><ArrowUpRight /></Link.Icon>
+        </Link>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<footer class="col foot">
+  <p>{person.name} · {person.place}</p>
+  <p><a href="#top">Back to top</a></p>
+</footer>

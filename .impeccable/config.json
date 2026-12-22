@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-22T06:39:21.671Z",
+        "reason": "Same font, lowercase match"
+      },
+      {
+        "rule": "buried-raster",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-22T06:39:21.704Z",
+        "reason": "Up close switch: inactive view is opacity 0 until toggled, then shown"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-22T06:39:21.718Z",
+        "reason": "Dark close-up band inherits 20px+ inline padding from main > section"
+      }
+    ]
+  }
+}
