@@ -59,6 +59,6 @@ src/
 
 ## Contact
 
-- Email: avivishwakarma7yt@gmail.com
+- Email: avi@akashvishwakarma.com
 - GitHub: [@avi7yt](https://github.com/avi7yt)
 - LinkedIn: [Avi Vishwakarma](https://www.linkedin.com/in/avi-vishwakarma-b75350352)

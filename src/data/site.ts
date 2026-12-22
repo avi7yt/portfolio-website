@@ -3,7 +3,7 @@
 export const person = {
   name: 'Akash Vishwakarma',
   short: 'Avi',
-  email: 'avivishwakarma7yt@gmail.com',
+  email: 'avi@akashvishwakarma.com',
   place: 'Ghaziabad, India',
   intro:
     'I’m Akash Vishwakarma, a computer science student at ABES Engineering College in Ghaziabad. I build full-stack React apps, share the process in public, and I’m open to a web development internship or a freelance website project.',
