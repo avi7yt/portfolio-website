@@ -3,11 +3,13 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
 ---
 <!--
   Live demo window. Any link with data-demo opens its href here instead of a new tab.
-  The window grows out of the project's screenshot (or the row that was clicked) and
-  shrinks back into it on close. Modified clicks (Cmd/Ctrl/Shift, middle) still open a tab.
+  The window is projected out of the link that was clicked: it starts as that link's own
+  box and opens into a floating window, then folds back into the link on close.
+  Modified clicks (Cmd/Ctrl/Shift, middle) still open a tab.
 -->
 <dialog class="demo" id="demo" aria-labelledby="demo-name">
   <div class="demo__scrim" data-close></div>
+  <div class="demo__shadow" aria-hidden="true"></div>
   <div class="demo__window" role="document">
     <div class="demo__bar">
       <span class="demo__grabber" aria-hidden="true"></span>
@@ -33,6 +35,7 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
 <script>
   const dialog = document.getElementById('demo') as HTMLDialogElement;
   const win = dialog.querySelector<HTMLElement>('.demo__window')!;
+  const shadow = dialog.querySelector<HTMLElement>('.demo__shadow')!;
   const bar = dialog.querySelector<HTMLElement>('.demo__bar')!;
   const scrim = dialog.querySelector<HTMLElement>('.demo__scrim')!;
   const frame = dialog.querySelector<HTMLIFrameElement>('.demo__frame')!;
@@ -41,48 +44,49 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
   const urlEl = dialog.querySelector<HTMLElement>('.demo__url')!;
   const tab = dialog.querySelector<HTMLAnchorElement>('.demo__tab')!;
 
-  // One curve for everything that enters or leaves: fast start, long gentle settle (iOS sheet feel).
+  // iOS-like curve: quick start, long settle. Used for the projection in and out.
   const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  const OPEN_MS = 520;
+  const CLOSE_MS = 380;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // Phones get a bottom sheet; larger screens get a window that grows from the screenshot.
   const phone = matchMedia('(max-width: 40rem)');
-  const isSheet = () => phone.matches && !reduced.matches;
+  const canDrag = () => phone.matches && !reduced.matches;
 
-  let origin: HTMLElement | null = null;
-  let trigger: HTMLElement | null = null;
-  let winAnim: Animation | null = null;
-  let scrimAnim: Animation | null = null;
+  let trigger: HTMLAnchorElement | null = null;
+  let anims: Animation[] = [];
   let closing = false;
 
-  // ---------- Desktop: grow out of the screenshot (or the clicked row) ----------
-  function findOrigin(link: HTMLElement, id: string) {
-    const article = document.getElementById(`${id}-title`)?.closest('article');
-    const fromShot = link.closest('article') ? article?.querySelector<HTMLElement>('.shot__frame') : null;
-    return fromShot ?? link.closest<HTMLElement>('li, article') ?? link;
-  }
-
-  function fromOrigin() {
-    const a = origin!.getBoundingClientRect();
+  // ---------- Projection geometry ----------
+  // The window's resting box mapped onto the link's box: translate to the link's centre,
+  // scale to its width, and clip the window's height down to the link's height, so the
+  // first frame is the link itself.
+  function linkState() {
+    const a = trigger!.getBoundingClientRect();
     const b = win.getBoundingClientRect();
-    const s = Math.min(1, Math.max(0.25, a.width / b.width));
+    const s = Math.min(1, Math.max(0.06, a.width / b.width));
     const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-    const dy = a.top + (b.height * s) / 2 - (b.top + b.height / 2);
-    return `translate(${dx}px, ${dy}px) scale(${s})`;
+    const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    const inset = Math.max(0, (b.height - a.height / s) / 2);
+    const r = 6 / s;
+    return {
+      transform: `translate(${dx}px, ${dy}px) scale(${s})`,
+      clipPath: `inset(${inset}px 0px ${inset}px 0px round ${r}px)`,
+    };
+  }
+  function restState() {
+    const r = parseFloat(getComputedStyle(win).borderTopLeftRadius) || 14;
+    return { transform: 'none', clipPath: `inset(0px 0px 0px 0px round ${r}px)` };
   }
 
-  // ---------- Helpers ----------
-  // The sheet's live on-screen offset, so a grab or a close starts exactly where it is.
-  function currentY() {
-    const m = new DOMMatrixReadOnly(getComputedStyle(win).transform);
-    return m.m42;
-  }
   function stopAnims() {
-    winAnim?.cancel();
-    scrimAnim?.cancel();
-    winAnim = scrimAnim = null;
+    anims.forEach((a) => a.cancel());
+    anims = [];
+  }
+  function currentY() {
+    return new DOMMatrixReadOnly(getComputedStyle(win).transform).m42;
   }
   function scrimFor(y: number) {
-    return String(Math.max(0, 1 - y / win.offsetHeight));
+    return String(Math.max(0, 1 - Math.abs(y) / win.offsetHeight));
   }
 
   // ---------- Open ----------
@@ -90,47 +94,57 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
     const id = link.dataset.demo!;
     const url = new URL(link.href);
     trigger = link;
-    origin = findOrigin(link, id);
 
     nameEl.textContent = link.dataset.demoName ?? id;
     urlEl.textContent = url.host;
     tab.href = url.href;
     frame.title = `${nameEl.textContent}, live site`;
 
+    // While the site loads, show the project's screenshot (desktop only: it is a desktop
+    // capture and would sit cropped behind a phone layout).
     const still = document
       .getElementById(`${id}-title`)
       ?.closest('article')
       ?.querySelector<HTMLImageElement>('img[data-view="full"]');
-    // The still is a desktop screenshot: on a phone it would sit, cropped, behind the mobile layout.
     shot.hidden = !still || phone.matches;
     if (still) shot.src = still.currentSrc || still.src;
 
     dialog.dataset.state = 'loading';
     frame.src = url.href;
     closing = false;
+    stopAnims();
     win.style.transform = '';
     scrim.style.opacity = '';
     dialog.showModal();
 
     if (reduced.matches) {
-      winAnim = win.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
-      scrimAnim = scrim.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' });
+      anims = [win, shadow, scrim].map((el) => el.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-out' }));
       return;
     }
-    if (isSheet()) {
-      winAnim = win.animate({ transform: ['translateY(100%)', 'translateY(0)'] }, { duration: 500, easing: EASE });
-      scrimAnim = scrim.animate({ opacity: [0, 1] }, { duration: 400, easing: 'ease-out' });
-      return;
-    }
-    winAnim = win.animate(
-      [
-        { transform: fromOrigin(), opacity: 0 },
-        { opacity: 1, offset: 0.25 },
-        { transform: 'none', opacity: 1 },
-      ],
-      { duration: 560, easing: EASE },
-    );
-    scrimAnim = scrim.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' });
+
+    const from = linkState();
+    const to = restState();
+    anims = [
+      win.animate(
+        [
+          { ...from, opacity: 0 },
+          { opacity: 1, offset: 0.12 },
+          { ...to, opacity: 1 },
+        ],
+        { duration: OPEN_MS, easing: EASE },
+      ),
+      // The shadow follows the same path but only arrives in the second half,
+      // so the window lifts off the page as it settles instead of casting from a speck.
+      shadow.animate(
+        [
+          { transform: from.transform, opacity: 0 },
+          { opacity: 0, offset: 0.45 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: OPEN_MS, easing: EASE },
+      ),
+      scrim.animate({ opacity: [0, 1] }, { duration: 320, easing: 'ease-out' }),
+    ];
   }
 
   // ---------- Close ----------
@@ -145,57 +159,89 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
     closing = false;
   }
 
-  function close(velocity = 0) {
+  function close(flick = 0) {
     if (closing || !dialog.open) return;
     closing = true;
 
-    if (isSheet()) {
-      // Leave the way it came in: straight down, from wherever it is now, keeping the flick's speed.
+    // Interrupted while still opening: run the same projection backwards from where it is.
+    if (anims[0]?.playState === 'running' && !win.style.transform) {
+      anims.forEach((a) => a.reverse());
+      anims[0].onfinish = finish;
+      return;
+    }
+
+    if (reduced.matches) {
+      stopAnims();
+      anims = [win, shadow, scrim].map((el) =>
+        el.animate({ opacity: [getComputedStyle(el).opacity, '0'] }, { duration: 160, easing: 'ease-out', fill: 'forwards' }),
+      );
+      anims[0].onfinish = finish;
+      return;
+    }
+
+    // Thrown down on a phone: keep going the way the finger sent it.
+    if (flick > 0 || currentY() > 0) {
       const y = currentY();
       stopAnims();
-      const h = win.offsetHeight;
-      const remaining = Math.max(1, h - y);
-      const duration = velocity > 0 ? Math.min(380, Math.max(180, (remaining / velocity) * 1000 * 1.6)) : 380;
-      winAnim = win.animate({ transform: [`translateY(${y}px)`, 'translateY(100%)'] }, { duration, easing: EASE, fill: 'forwards' });
-      scrimAnim = scrim.animate({ opacity: [scrimFor(y), '0'] }, { duration, easing: 'ease-out', fill: 'forwards' });
-      winAnim.onfinish = finish;
+      const end = window.innerHeight - win.getBoundingClientRect().top + y;
+      const ms = flick > 0 ? Math.min(CLOSE_MS, Math.max(180, ((end - y) / flick) * 1000 * 1.6)) : CLOSE_MS;
+      const opts = { duration: ms, easing: EASE, fill: 'forwards' as const };
+      anims = [
+        win.animate({ transform: [`translateY(${y}px)`, `translateY(${end}px)`] }, opts),
+        shadow.animate({ transform: [`translateY(${y}px)`, `translateY(${end}px)`], opacity: [1, 0] }, opts),
+        scrim.animate({ opacity: [scrimFor(y), '0'] }, { ...opts, easing: 'ease-out' }),
+      ];
+      anims[0].onfinish = finish;
       return;
     }
 
-    if (winAnim?.playState === 'running' && scrimAnim) {
-      winAnim.reverse();
-      scrimAnim.reverse();
-      winAnim.onfinish = finish;
-      return;
-    }
-
-    const opts = { duration: reduced.matches ? 160 : 380, easing: reduced.matches ? 'ease-out' : EASE, fill: 'forwards' as const };
-    winAnim = reduced.matches
-      ? win.animate({ opacity: [1, 0] }, opts)
-      : win.animate(
-          [
-            { transform: 'none', opacity: 1 },
-            { opacity: 1, offset: 0.7 },
-            { transform: fromOrigin(), opacity: 0 },
-          ],
-          opts,
-        );
-    scrimAnim = scrim.animate({ opacity: [1, 0] }, { ...opts, easing: 'ease-out' });
-    winAnim.onfinish = finish;
+    // Otherwise fold back into the link it came from.
+    stopAnims();
+    const to = linkState();
+    const from = restState();
+    const opts = { duration: CLOSE_MS, easing: EASE, fill: 'forwards' as const };
+    anims = [
+      win.animate(
+        [
+          { ...from, opacity: 1 },
+          { opacity: 1, offset: 0.85 },
+          { ...to, opacity: 0 },
+        ],
+        opts,
+      ),
+      shadow.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { opacity: 0, offset: 0.4 },
+          { transform: to.transform, opacity: 0 },
+        ],
+        opts,
+      ),
+      scrim.animate({ opacity: [1, 0] }, { ...opts, easing: 'ease-out' }),
+    ];
+    anims[0].onfinish = finish;
   }
 
-  // ---------- Sheet drag: 1:1 tracking, rubber-band upward, flick to dismiss ----------
+  // ---------- Phone: drag the bar down to dismiss ----------
   const rubberband = (over: number, dim: number, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
   const project = (v: number, d = 0.998) => ((v / 1000) * d) / (1 - d);
 
   let drag: { id: number; startY: number; base: number; samples: { y: number; t: number }[] } | null = null;
 
+  function place(y: number) {
+    win.style.transform = `translateY(${y}px)`;
+    shadow.style.transform = `translateY(${y}px)`;
+    scrim.style.opacity = scrimFor(Math.max(0, y));
+  }
+
   bar.addEventListener('pointerdown', (e) => {
-    if (!isSheet() || closing || (e.target as Element).closest('a, button')) return;
-    const base = currentY(); // grab it mid-flight if it is still moving
+    if (!canDrag() || closing || (e.target as Element).closest('a, button')) return;
+    // Mid-projection the window is scaled and clipped, so there is nothing sensible to hold.
+    // Let the half-second projection land rather than jumping it to the end.
+    if (anims[0]?.playState === 'running' && !win.style.transform) return;
     stopAnims();
-    win.style.transform = `translateY(${base}px)`;
-    scrim.style.opacity = scrimFor(base);
+    const base = 0;
+    place(base);
     try { bar.setPointerCapture(e.pointerId); } catch {}
     drag = { id: e.pointerId, startY: e.clientY, base, samples: [{ y: e.clientY, t: e.timeStamp }] };
     dialog.dataset.dragging = '';
@@ -204,9 +250,7 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
   bar.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const raw = drag.base + (e.clientY - drag.startY);
-    const y = raw < 0 ? rubberband(raw, win.offsetHeight) : raw;
-    win.style.transform = `translateY(${y}px)`;
-    scrim.style.opacity = scrimFor(Math.max(0, y));
+    place(raw < 0 ? rubberband(raw, win.offsetHeight) : raw);
     drag.samples.push({ y: e.clientY, t: e.timeStamp });
     if (drag.samples.length > 6) drag.samples.shift();
   });
@@ -214,22 +258,24 @@ import { ArrowUpRight, Xmark } from '@gravity-ui/icons';
   function endDrag(e: PointerEvent) {
     if (!drag || e.pointerId !== drag.id) return;
     const s = drag.samples;
-    const first = s[0], last = s[s.length - 1];
-    const dt = last.t - first.t;
-    const velocity = dt > 0 ? ((last.y - first.y) / dt) * 1000 : 0; // px/s, down is positive
+    const dt = s[s.length - 1].t - s[0].t;
+    const velocity = dt > 0 ? ((s[s.length - 1].y - s[0].y) / dt) * 1000 : 0;
     drag = null;
     delete dialog.dataset.dragging;
 
     const y = currentY();
-    const landing = y + project(velocity);
-    if (landing > win.offsetHeight / 2) { // nearer to closed than to open
-      close(Math.max(0, velocity));
+    if (y + project(velocity) > win.offsetHeight / 2) {
+      close(Math.max(1, velocity));
       return;
     }
-    // Not far or fast enough: settle back into place from where it was let go.
-    winAnim = win.animate({ transform: [`translateY(${y}px)`, 'translateY(0)'] }, { duration: 420, easing: EASE });
-    scrimAnim = scrim.animate({ opacity: [scrimFor(Math.max(0, y)), '1'] }, { duration: 420, easing: 'ease-out' });
-    win.style.transform = '';
+    // Settle back to rest from where it was let go.
+    const opts = { duration: 420, easing: EASE };
+    anims = [
+      win.animate({ transform: [`translateY(${y}px)`, 'translateY(0)'] }, opts),
+      shadow.animate({ transform: [`translateY(${y}px)`, 'translateY(0)'] }, opts),
+      scrim.animate({ opacity: [scrimFor(Math.max(0, y)), '1'] }, { ...opts, easing: 'ease-out' }),
+    ];
+    win.style.transform = shadow.style.transform = '';
     scrim.style.opacity = '';
   }
   bar.addEventListener('pointerup', endDrag);

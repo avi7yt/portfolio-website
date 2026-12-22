@@ -405,13 +405,21 @@ html:has(.demo[open]) { overflow: hidden; }
   background: color-mix(in oklab, oklch(0.16 0.01 260) 55%, transparent);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
+.demo__window, .demo__shadow {
+  grid-area: 1 / 1;
+  /* A floating window: the page stays visible on every side */
+  width: min(100vw - 8rem, 64rem); height: min(100dvh - 8rem, 42rem);
+  border-radius: 0.875rem;
+  transform-origin: 50% 50%;
+}
 .demo__window {
   position: relative; display: grid; grid-template-rows: auto 1fr;
-  width: min(100vw - 3rem, 75rem); height: min(100dvh - 3rem, 50rem);
-  border-radius: 0.875rem; overflow: hidden;
-  background: var(--surface);
+  overflow: hidden; background: var(--surface);
+}
+/* Kept on its own layer so the projection's clip-path never cuts it off */
+.demo__shadow {
+  pointer-events: none;
   box-shadow: 0 0 0 1px var(--border), 0 24px 64px -16px oklch(0 0 0 / 0.45);
-  transform-origin: 50% 50%;
 }
 .demo__bar {
   position: relative; display: flex; align-items: center; gap: 0.75rem;
@@ -456,14 +464,12 @@ html:has(.demo[open]) { overflow: hidden; }
 
 .demo__grabber { display: none; }
 
-/* Phones: a bottom sheet that leaves the page visible above it */
+/* Phones: a floating card with room around it, draggable down to dismiss */
 @media (max-width: 40rem) {
-  .demo[open] { place-items: end center; }
-  .demo__window {
-    width: 100%;
-    height: min(82dvh, 100dvh - 4rem);
-    border-radius: 1rem 1rem 0 0;
-    box-shadow: 0 0 0 1px var(--border), 0 -12px 40px -12px oklch(0 0 0 / 0.5);
+  .demo__window, .demo__shadow {
+    width: calc(100vw - 2rem);
+    height: min(72dvh, 100dvh - 7rem);
+    border-radius: 1rem;
   }
   .demo__bar {
     height: 3.5rem; padding-top: 0.75rem; padding-inline: 1rem 0.5rem;
@@ -476,7 +482,6 @@ html:has(.demo[open]) { overflow: hidden; }
     background: color-mix(in oklab, var(--foreground) 22%, transparent);
   }
   .demo__url { display: none; }
-  .demo__view { padding-bottom: env(safe-area-inset-bottom); }
   .demo__scrim { touch-action: none; }
 }
 @media (prefers-reduced-motion: reduce) {
