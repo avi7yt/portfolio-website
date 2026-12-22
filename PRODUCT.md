@@ -29,7 +29,7 @@ Visitors arrive from LinkedIn, GitHub, Instagram or a résumé link. They open l
 - Astro static site with React islands (confirmed); HeroUI v3 components on Tailwind CSS v4.
 - All content lives in `src/data/site.ts`.
 - Writing section removed until posts are published (confirmed).
-- Hosted at https://akash7yt.vercel.app.
+- Hosted at https://www.akashvishwakarma.com.
 
 ## Brand Commitments
 

@@ -4,7 +4,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://akash7yt.vercel.app',
+  site: 'https://www.akashvishwakarma.com',
   integrations: [react()],
   vite: { plugins: [tailwindcss()] },
 });

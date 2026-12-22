@@ -23,12 +23,6 @@ export const projectIndex: { name: string; what: string; stack: string; status: 
   { name: 'Flowdo', what: 'Task manager with auth and dashboard', stack: 'React, Node.js', status: 'Live', href: 'https://flowdo-nine.vercel.app' },
   { name: 'Pulsar', what: 'Landing page for a fictional startup', stack: 'React, TypeScript', status: 'Live', href: 'https://pulsar-landing-page-pied.vercel.app/' },
   { name: 'DailyMind', what: 'Android app that turns shared messages into tasks and reminders, in testing', stack: 'Android, AI', status: 'In progress', href: 'https://dailymind.akashvishwakarma.com' },
-  { name: 'ExamSetu', what: 'Exam preparation platform with study tools', stack: 'React, Node.js, MongoDB', status: 'In progress' },
-  { name: 'Weather app', what: 'Live weather from a public API', stack: 'JavaScript, CSS', status: 'Practice' },
-  { name: 'Quiz app', what: 'Timed quiz with scores and categories', stack: 'JavaScript, HTML, CSS', status: 'Practice' },
-  { name: 'Task manager', what: 'Add, delete and toggle tasks, saved in local storage', stack: 'JavaScript, HTML, CSS', status: 'Practice' },
-  { name: 'Interface studies', what: 'Netflix, Flipkart, Amazon and Lenskart pages rebuilt to learn layout', stack: 'HTML, CSS', status: 'Practice' },
-  { name: 'WordPress sites', what: 'Custom themes, plugins and SEO setup', stack: 'WordPress, Elementor', status: 'Delivered' },
 ];
 
 export const education = [

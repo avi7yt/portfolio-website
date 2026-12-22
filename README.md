@@ -2,7 +2,7 @@
 
 My personal portfolio site. It shows projects I've built and deployed, what I'm working on now, and how to get in touch.
 
-**Live:** https://akash7yt.vercel.app
+**Live:** https://akashvishwakarma.com
 
 ## Stack
 
