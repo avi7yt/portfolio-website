@@ -62,6 +62,7 @@ const other = projectIndex.filter((p) => !featuredNames.has(p.name));
               <span class="cv__meta">{p.status}</span>
             </div>
             <p>{p.what}. <span class="cv__stack">{p.stack}</span></p>
+            {p.href && <p class="cv__urls"><a href={p.href} target="_blank" rel="noopener">{bare(p.href)}</a></p>}
           </article>
         ))}
       </div>
