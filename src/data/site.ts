@@ -7,7 +7,7 @@ export const person = {
   place: 'Ghaziabad, India',
   intro:
     'I’m Akash Vishwakarma, a computer science student at ABES Engineering College in Ghaziabad. I build full-stack React apps, share the process in public, and I’m open to a web development internship or a freelance website project.',
-  resume: 'https://akash7yt.vercel.app/resume.html',
+  resume: '/resume',
 };
 
 export const socials = [

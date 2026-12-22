@@ -4,13 +4,14 @@ import { person } from '../data/site';
 ---
 <header class="nav">
   <nav class="col nav__inner" aria-label="Main">
-    <a class="nav__home" href="#top" rel="home" aria-label={`${person.name}, back to top`}>
+    <a class="nav__home" href="/#top" rel="home" aria-label={`${person.name}, back to top`}>
       {person.short.toLowerCase()}<span class="caret" aria-hidden="true"></span>
     </a>
     <ul class="nav__links">
-      <li><a href="#work">Work</a></li>
-      <li class="nav__hide"><a href="#about">About</a></li>
-      <li><a href="#contact">Contact</a></li>
+      <li><a href="/#work">Work</a></li>
+      <li class="nav__hide"><a href="/#about">About</a></li>
+      <li class="nav__hide"><a href="/resume">Résumé</a></li>
+      <li><a href="/#contact">Contact</a></li>
       <li><ThemeToggle client:load /></li>
     </ul>
   </nav>

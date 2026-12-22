@@ -13,7 +13,7 @@ const color: Record<Status, 'success' | 'warning' | 'default' | 'accent'> = {
 <section class="section col" aria-labelledby="index-title">
   <div class="section__head">
     <h2 id="index-title">All projects</h2>
-    <span class="count">{String(projectIndex.length).padStart(2, '0')}</span>
+    <span class="count">{projectIndex.length} projects</span>
   </div>
   <ul class="index">
     {projectIndex.map((p) => (

@@ -14,9 +14,9 @@ import { person, socials } from '../data/site';
   <ul class="socials">
     {socials.map((s) => (
       <li>
-        <Link href={s.href} target="_blank" rel="noopener" className="mono text-sm gap-1">
+        <Link href={s.href} {...(s.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})} className="mono text-sm gap-1">
           {s.label}
-          <Link.Icon><ArrowUpRight /></Link.Icon>
+          {s.href.startsWith('http') && <Link.Icon><ArrowUpRight /></Link.Icon>}
         </Link>
       </li>
     ))}

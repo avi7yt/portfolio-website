@@ -11,7 +11,7 @@ import { person } from '../data/site';
     <p class="hero__intro" style="--i:2">{person.intro}</p>
     <div class="hero__actions" style="--i:3">
       <a class:list={[buttonVariants({ variant: 'primary', size: 'lg' }), 'btn-link']} href={`mailto:${person.email}`}>Email me</a>
-      <a class:list={[buttonVariants({ variant: 'secondary', size: 'lg' }), 'btn-link']} href={person.resume} target="_blank" rel="noopener">Résumé</a>
+      <a class:list={[buttonVariants({ variant: 'secondary', size: 'lg' }), 'btn-link']} href={person.resume}>Résumé</a>
     </div>
     <div class="hero__status" style="--i:4">
       <Chip color="success" variant="soft" size="sm">

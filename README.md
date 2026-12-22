@@ -33,7 +33,7 @@ The dev server runs at http://localhost:4321.
 
 ## Editing content
 
-All of the site's text lives in [`src/data/site.ts`](src/data/site.ts): my details, social links, featured projects, the project index, education and tools. To update the site, edit that file. You don't need to touch the components.
+All of the site’s text lives in [`src/data/site.ts`](src/data/site.ts): my details, social links, featured projects, the project index, education and tools. To update the site, edit that file. You don't need to touch the components.
 
 Project screenshots are in [`src/assets/`](src/assets/). Each featured project uses two images: a full view (`<id>.webp`) and a close-up (`<id>-detail.webp`).
 
@@ -48,7 +48,7 @@ src/
 │                  and React islands (ThemeToggle, CopyEmail, ProjectShot)
 ├── data/site.ts   All site content
 ├── layouts/       Base HTML layout
-├── pages/         index.astro, the single page
+├── pages/         index.astro (home) and resume.astro (printable résumé)
 └── styles/        Global CSS and design tokens
 ```
 

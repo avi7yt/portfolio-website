@@ -1,0 +1,93 @@
+---
+import { buttonVariants } from '@heroui/react';
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import { person, socials, featured, projectIndex, education, tools } from '../data/site';
+
+const bare = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const links = socials.filter((s) => s.href.startsWith('http') && s.label !== 'Instagram');
+const featuredNames = new Set<string>(featured.map((p) => p.name));
+const other = projectIndex.filter((p) => !featuredNames.has(p.name));
+---
+<Base
+  title="Résumé — Akash Vishwakarma"
+  description="Résumé of Akash Vishwakarma (Avi), B.Tech Computer Science student and web developer. Projects, education and tools."
+>
+  <Nav />
+  <main id="main" class="col cv">
+    <header class="cv__head">
+      <div>
+        <h1>{person.name}</h1>
+        <p class="cv__role">Web developer · B.Tech Computer Science student</p>
+      </div>
+      <button id="print" type="button" class:list={[buttonVariants({ variant: 'secondary', size: 'sm' }), 'cv__print']}>
+        Print or save as PDF
+      </button>
+    </header>
+
+    <ul class="cv__contact">
+      <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
+      {links.map((s) => <li><a href={s.href} target="_blank" rel="noopener">{bare(s.href)}</a></li>)}
+      <li>{person.place}</li>
+    </ul>
+
+    <section class="cv__section" aria-labelledby="cv-summary">
+      <h2 id="cv-summary">Summary</h2>
+      <p>{person.intro}</p>
+    </section>
+
+    <section class="cv__section" aria-labelledby="cv-projects">
+      <h2 id="cv-projects">Projects</h2>
+      <div class="cv__list">
+        {featured.map((p) => (
+          <article class="cv__item">
+            <div class="cv__line">
+              <h3>{p.name}</h3>
+              <span class="cv__meta">Live</span>
+            </div>
+            <p>{p.lede}</p>
+            <ul class="cv__facts">
+              {p.facts.map((f) => <li><span>{f.label}:</span> {f.value}</li>)}
+            </ul>
+            <p class="cv__urls">
+              <a href={p.live} target="_blank" rel="noopener">{bare(p.live)}</a>
+              <a href={p.source} target="_blank" rel="noopener">{bare(p.source)}</a>
+            </p>
+          </article>
+        ))}
+        {other.map((p) => (
+          <article class="cv__item">
+            <div class="cv__line">
+              <h3>{p.name}</h3>
+              <span class="cv__meta">{p.status}</span>
+            </div>
+            <p>{p.what}. <span class="cv__stack">{p.stack}</span></p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="cv__section" aria-labelledby="cv-education">
+      <h2 id="cv-education">Education</h2>
+      <dl class="cv__pairs">
+        {education.map((e) => <div><dt>{e.label}</dt><dd>{e.value}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="cv__section" aria-labelledby="cv-tools">
+      <h2 id="cv-tools">Tools</h2>
+      <dl class="cv__pairs">
+        {tools.map((t) => <div><dt>{t.group}</dt><dd>{t.items}</dd></div>)}
+      </dl>
+    </section>
+  </main>
+
+  <footer class="col foot">
+    <p>{person.name} · {person.place}</p>
+    <p><a href="/">Back to portfolio</a></p>
+  </footer>
+
+  <script>
+    document.getElementById('print')?.addEventListener('click', () => window.print());
+  </script>
+</Base>
