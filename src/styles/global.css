@@ -451,10 +451,33 @@ html:has(.demo[open]) { overflow: hidden; }
 .demo__shot { object-fit: cover; object-position: top center; }
 .demo__frame { background: transparent; opacity: 0; transition: opacity 280ms var(--ease-out); }
 .demo[data-state="ready"] .demo__frame { opacity: 1; }
+.demo__shot { transition: opacity 280ms var(--ease-out); }
+.demo[data-state="ready"] .demo__shot { opacity: 0; }
 
+.demo__grabber { display: none; }
+
+/* Phones: a bottom sheet that leaves the page visible above it */
 @media (max-width: 40rem) {
-  .demo__window { width: calc(100vw - 1rem); height: calc(100dvh - 1rem); border-radius: 0.75rem; }
+  .demo[open] { place-items: end center; }
+  .demo__window {
+    width: 100%;
+    height: min(82dvh, 100dvh - 4rem);
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 0 0 1px var(--border), 0 -12px 40px -12px oklch(0 0 0 / 0.5);
+  }
+  .demo__bar {
+    height: 3.5rem; padding-top: 0.75rem; padding-inline: 1rem 0.5rem;
+    touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  }
+  .demo[data-dragging] .demo__bar { cursor: grabbing; }
+  .demo__grabber {
+    display: block; position: absolute; top: 0.5rem; left: 50%; translate: -50% 0;
+    width: 2.25rem; height: 0.3125rem; border-radius: 1rem;
+    background: color-mix(in oklab, var(--foreground) 22%, transparent);
+  }
   .demo__url { display: none; }
+  .demo__view { padding-bottom: env(safe-area-inset-bottom); }
+  .demo__scrim { touch-action: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .demo__progress::after { animation: none; width: 100%; opacity: 0.5; }
