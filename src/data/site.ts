@@ -25,7 +25,7 @@ export type Status = 'Live' | 'In progress' | 'Practice' | 'Delivered';
 export const projectIndex: { name: string; what: string; stack: string; status: Status; href?: string }[] = [
   { name: 'Flowdo', what: 'Task manager with auth and dashboard', stack: 'React, Node.js', status: 'Live', href: 'https://flowdo-nine.vercel.app' },
   { name: 'Pulsar', what: 'Landing page for a fictional startup', stack: 'React, TypeScript', status: 'Live', href: 'https://pulsar-landing-page-pied.vercel.app/' },
-  { name: 'DailyMind', what: 'Android app that turns shared messages into tasks and reminders, in testing', stack: 'Android, AI', status: 'In progress', href: 'https://dailymind.akashvishwakarma.com' },
+  { name: 'DailyMind', what: 'Turns shared messages into tasks and reminders. Site live, Android app in testing', stack: 'Kotlin, Android, AI', status: 'Live', href: 'https://dailymind.akashvishwakarma.com' },
 ];
 
 export const education = [
@@ -90,5 +90,21 @@ export const featured = [
     fullAlt: 'Pulsar landing page: the headline “Ship real-time. Skip the plumbing.” next to a terminal panel showing an event broadcast to three edge regions.',
     detailAlt: 'Close-up of Pulsar’s terminal panel: an order event received and broadcast to three clients in 9, 14 and 22 milliseconds.',
     caption: 'Instead of a diagram, a monospaced log shows what the product does, line by line',
+  },
+  {
+    id: 'dailymind',
+    name: 'DailyMind',
+    lede: 'Share a WhatsApp chat, an email or a notice, and DailyMind finds the tasks, deadlines and meetings in it. You review each one, and it reminds you on time.',
+    facts: [
+      { label: 'Inside the app', value: 'AI suggestions you add, edit or dismiss, on-time reminders and a morning plan' },
+      { label: 'Understands', value: 'Everyday dates like “next Friday” and Hinglish like “kal 3 baje”' },
+      { label: 'Built with', value: 'Kotlin, Android, AI' },
+    ],
+    status: 'Live · app in testing',
+    live: 'https://dailymind.akashvishwakarma.com',
+    source: 'https://github.com/avi7yt/DailyMindApp',
+    fullAlt: 'DailyMind website: the headline “Turn messages into tasks and reminders” above a WhatsApp group chat and the tasks DailyMind suggests from it.',
+    detailAlt: 'Close-up of DailyMind’s review step: two suggested items, a task due Friday at 5 PM and an exam event flagged “Check: no year given”, each with Add, Edit and Dismiss.',
+    caption: 'The AI only suggests. Every item waits for Add, Edit or Dismiss, and unclear dates get a warning',
   },
 ] as const;

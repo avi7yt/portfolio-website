@@ -9,10 +9,13 @@ import flowdo from '../assets/flowdo.webp';
 import flowdoDetail from '../assets/flowdo-detail.webp';
 import pulsar from '../assets/pulsar.webp';
 import pulsarDetail from '../assets/pulsar-detail.webp';
+import dailymind from '../assets/dailymind.webp';
+import dailymindDetail from '../assets/dailymind-detail.webp';
 
 const images = {
   flowdo: { full: flowdo, detail: flowdoDetail },
   pulsar: { full: pulsar, detail: pulsarDetail },
+  dailymind: { full: dailymind, detail: dailymindDetail },
 } as const;
 
 async function toImg(src: ImageMetadata, alt: string) {
@@ -44,7 +47,7 @@ const projects = await Promise.all(
           <div class="project__info">
             <div class="project__head">
               <h3 class="project__name" id={`${p.id}-title`}>{p.name}</h3>
-              <span class="status"><span class="status__dot" aria-hidden="true"></span>Live</span>
+              <span class="status"><span class="status__dot" aria-hidden="true"></span>{'status' in p ? p.status : 'Live'}</span>
             </div>
             <p class="project__lede">{p.lede}</p>
             <p class="project__links">
