@@ -250,15 +250,86 @@
   .project .facts > div { grid-template-columns: 7.5rem 1fr; }
 }
 
-/* Desktop with motion: GSAP pins the section and slides the track. */
+/* Desktop with motion: GSAP pins the section; each project is one large screenshot
+   with its details on a glass card that scroll brings in over the image. */
 .work.is-pinned {
   min-height: 100svh;
   display: flex; flex-direction: column; justify-content: center;
   padding-block: 4.5rem 2rem; /* clears the sticky nav */
 }
 .work.is-pinned .work__viewport { margin-inline: 0; overflow: clip; scroll-snap-type: none; }
-.work.is-pinned .work__track { padding-inline: 0; will-change: transform; }
-.work.is-pinned .project { width: 100cqw; }
+.work.is-pinned .work__track { position: relative; padding-inline: 0; will-change: transform; }
+.work.is-pinned .project {
+  --panel-h: min(calc(100svh - 12rem), calc(100cqw * 0.627));
+  width: 100cqw; height: var(--panel-h);
+  grid-template: 1fr / 1fr; gap: 0;
+}
+/* The screenshot sits inside an <astro-island> (display: contents), so place it by class. */
+.work.is-pinned .shot,
+.work.is-pinned .project__info { grid-area: 1 / 1; }
+.work.is-pinned .shot { position: relative; height: 100%; min-height: 0; }
+.work.is-pinned .shot__frame { aspect-ratio: auto; height: 100%; border-radius: 1.25rem; }
+/* Theme-tinted wash from the card's corner, driven by scroll (--reveal 0 → 1). */
+.work.is-pinned .shot__frame::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--background) var(--wash-side), transparent), transparent 60%),
+    linear-gradient(0deg, color-mix(in oklab, var(--background) var(--wash-base), transparent), transparent 50%);
+  opacity: var(--reveal, 0);
+}
+.work.is-pinned .shot figcaption {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.work.is-pinned .shot__bar { position: absolute; bottom: 1rem; right: 1rem; z-index: 2; margin: 0; }
+.work.is-pinned .shot__bar > :last-child {
+  border-radius: 999px; padding: 0.125rem;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+
+.work.is-pinned .project__info {
+  position: relative; z-index: 1;
+  align-self: end; justify-self: start;
+  width: min(27rem, 46%);
+  max-height: calc(100% - 3rem); overflow: auto;
+  margin: 1.5rem;
+  padding: 1.5rem 1.5rem 0.5rem;
+  border-radius: 1rem;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+}
+.work.is-pinned .project__lede { font-size: 0.9375rem; }
+.work.is-pinned .project__links { margin-top: 1.25rem; }
+.work.is-pinned .project__info .facts { margin-top: 1.25rem; border-top-color: var(--glass-line); }
+.work.is-pinned .project__info .facts > div { padding-block: 0.625rem; font-size: 0.875rem; border-bottom-color: var(--glass-line); }
+.work.is-pinned .project__info .facts > div:last-child { border-bottom: 0; }
+
+/* Glass tokens per theme: frosted paper in light, smoked graphite in dark. */
+:root {
+  --glass-bg: color-mix(in oklab, var(--background) 76%, transparent);
+  --glass-edge: oklch(1 0 0 / 0.55);
+  --glass-highlight: oklch(1 0 0 / 0.7);
+  --glass-line: oklch(0.21 0.012 260 / 0.1);
+  --glass-shadow: 0 24px 60px -24px oklch(0.2 0.02 260 / 0.45);
+  --wash-side: 42%;
+  --wash-base: 0%;
+}
+.dark, [data-theme="dark"] {
+  --glass-bg: color-mix(in oklab, var(--background) 58%, transparent);
+  --glass-edge: oklch(1 0 0 / 0.1);
+  --glass-highlight: oklch(1 0 0 / 0.14);
+  --glass-line: oklch(1 0 0 / 0.1);
+  --glass-shadow: 0 24px 60px -20px oklch(0 0 0 / 0.7);
+  --wash-side: 72%;
+  --wash-base: 40%;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .work.is-pinned .project__info, .work.is-pinned .shot__bar > :last-child {
+    background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
 
 /* Which project you're on: a segment that slides along a hairline. */
 .work__progress {
