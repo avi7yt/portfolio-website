@@ -72,11 +72,15 @@
 /* ---------- Base (layered so HeroUI component styles win) ---------- */
 @layer base {
   html {
-    scroll-behavior: smooth;
     scroll-padding-top: 5rem;
     scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
+  }
+  /* Touch devices scroll natively, so let anchor jumps glide there. Mouse and trackpad
+     get ScrollSmoother instead (src/scripts/smooth.ts), which would fight a native glide. */
+  @media (hover: none), (pointer: coarse) {
+    html { scroll-behavior: smooth; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -101,6 +105,11 @@
   a { color: inherit; }
   img { display: block; max-width: 100%; height: auto; }
 }
+
+#smooth-content { padding-top: 3.5rem; }
+/* ScrollSmoother sets overflow: hidden; clip can't be scrolled by the browser (anchor jumps,
+   focus), which would desync the view from the real scroll position. */
+html.is-smooth #smooth-wrapper { overflow: clip !important; }
 
 .col {
   width: min(100% - 2 * var(--gutter), var(--col));
@@ -138,7 +147,8 @@
 
 /* ---------- Nav ---------- */
 .nav {
-  position: sticky; top: 0; z-index: 50;
+  /* Fixed and outside the smooth-scroll wrapper; #smooth-content reserves its height. */
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
   background: color-mix(in oklab, var(--background) 86%, transparent);
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
   backdrop-filter: saturate(1.4) blur(10px);
@@ -562,6 +572,9 @@
     --border: #ccc; --separator: #ddd;
   }
   .nav, .skip, .cv__print, .foot, .water { display: none !important; }
+  body { height: auto !important; } /* ScrollSmoother sets a screen-measured height inline */
+  #smooth-wrapper { position: static !important; overflow: visible !important; height: auto !important; }
+  #smooth-content { padding-top: 0; transform: none !important; }
   html, body { background: #fff !important; color: #111; color-scheme: light !important; }
   body { font-size: 10pt; }
   .col { width: 100%; }

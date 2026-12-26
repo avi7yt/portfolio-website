@@ -39,8 +39,14 @@ const { title, description } = Astro.props;
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <slot />
+    <slot name="top" />
+    <div id="smooth-wrapper">
+      <div id="smooth-content">
+        <slot />
+      </div>
+    </div>
     <script>
+      import '../scripts/smooth.ts';
       import '../scripts/water.ts';
     </script>
   </body>

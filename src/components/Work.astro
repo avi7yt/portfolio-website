@@ -72,8 +72,10 @@ const projects = await Promise.all(
 <script>
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
+  import '../scripts/smooth.ts'; // smoother first, so the pin below uses transform pinning
 
-  gsap.registerPlugin(ScrollTrigger);
+  gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
 
   const section = document.getElementById('work');
   const viewport = section?.querySelector<HTMLElement>('.work__viewport');
@@ -100,15 +102,18 @@ const projects = await Promise.all(
       viewport.scrollLeft = 0;
       const distance = () => track.scrollWidth - viewport.clientWidth;
 
+      // Scroll distance per second of timeline, in viewport heights. One slide to the next
+      // project takes about a full screen of scrolling, so it follows your hand, not a flick.
+      const SCROLL_PER_SECOND = 1.05;
+
       const tl = gsap.timeline({
         defaults: { ease: 'power2.out' },
         scrollTrigger: {
           trigger: section,
           start: 'top top',
-          end: () => `+=${Math.round(tl.duration() * window.innerHeight * 0.55)}`,
+          end: () => `+=${Math.round(tl.duration() * window.innerHeight * SCROLL_PER_SECOND)}`,
           pin: true,
-          scrub: 0.6,
-          snap: { snapTo: 'labelsDirectional', inertia: false, duration: { min: 0.25, max: 0.7 }, delay: 0.05, ease: 'power2.inOut' }, // inertia off: one project per snap, a flick never skips one
+          scrub: 1,
           invalidateOnRefresh: true,
           onUpdate: () => {
             const d = distance();
@@ -136,11 +141,45 @@ const projects = await Promise.all(
       });
       tl.addLabel('end');
 
+      // Snap to a revealed card when you stop. Past a fifth of the way to the next card it carries
+      // on to it; a smaller nudge settles back. Custom rather than ScrollTrigger's snap: that one
+      // reads the smoothed position, which lags behind the real scroll and snapped back.
+      const st = tl.scrollTrigger!;
+      const labelY = () => Object.values(tl.labels).map((t) => st.start + (st.end - st.start) * (t / tl.duration())).sort((a, b) => a - b);
+      let settled = window.scrollY;
+      let snapping: gsap.core.Tween | null = null;
+      const goTo = (y: number) => {
+        snapping?.kill();
+        // Duration grows with the distance left, so finishing a slide never feels like a jump.
+        const duration = gsap.utils.clamp(0.8, 2, Math.abs(y - window.scrollY) / window.innerHeight);
+        snapping = gsap.to(window, {
+          scrollTo: { y, autoKill: true }, // scrolling again takes over from the snap
+          duration,
+          ease: 'sine.inOut', // gentler peak speed than power2, so the slide never rushes
+          onComplete: () => { settled = y; },
+          onInterrupt: () => { settled = window.scrollY; },
+        });
+      };
+      const onScrollEnd = () => {
+        const y = window.scrollY;
+        if (y <= st.start + 1 || y >= st.end - 1) { settled = y; return; }
+        const ys = labelY();
+        const down = y >= settled;
+        const next = ys.find((v) => v >= y - 2);
+        const prev = [...ys].reverse().find((v) => v <= y + 2);
+        if (next === undefined || prev === undefined) { settled = y; return; }
+        const span = next - prev;
+        const into = span > 0 ? (down ? y - prev : next - y) / span : 0; // how far you went this way
+        const target = into > 0.2 ? (down ? next : prev) : (down ? prev : next);
+        if (target === undefined || Math.abs(target - y) < 2) { settled = y; return; }
+        goTo(target);
+      };
+      ScrollTrigger.addEventListener('scrollEnd', onScrollEnd);
+
       // Keyboard: tabbing into a project's card scrolls the page to where that card is revealed.
       const onFocus = (e: FocusEvent) => {
         const i = panels.findIndex((p) => p.contains(e.target as Node));
-        const st = tl.scrollTrigger;
-        if (i < 0 || !st) return;
+        if (i < 0) return;
         const y = st.start + (st.end - st.start) * (tl.labels[`project-${i}`] / tl.duration());
         requestAnimationFrame(() => {
           if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
@@ -149,6 +188,7 @@ const projects = await Promise.all(
       track.addEventListener('focusin', onFocus);
 
       return () => {
+        ScrollTrigger.removeEventListener('scrollEnd', onScrollEnd);
         track.removeEventListener('focusin', onFocus);
         section.classList.remove('is-pinned');
         onNativeScroll();
