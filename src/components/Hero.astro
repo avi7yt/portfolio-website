@@ -5,13 +5,13 @@ import { person } from '../data/site';
 <section class="hero col" id="top" aria-labelledby="hero-title">
   <div class="reveal">
     <h1 id="hero-title" style="--i:0">
-      <span class="line">I build websites</span>
+      <span class="line">I build <span class="nowrap">full-stack</span> apps</span>
       <span class="line">and ship them<span class="caret" aria-hidden="true"></span></span>
     </h1>
-    <p class="hero__intro" style="--i:2">{person.intro}</p>
+    <p class="hero__intro" style="--i:2">{person.pitch}</p>
     <div class="hero__actions" style="--i:3">
       <a class:list={[buttonVariants({ variant: 'primary', size: 'lg' }), 'btn-link']} href={`mailto:${person.email}`}>Email me</a>
-      <a class:list={[buttonVariants({ variant: 'secondary', size: 'lg' }), 'btn-link']} href={person.resume}>Résumé</a>
+      <a class:list={[buttonVariants({ variant: 'secondary', size: 'lg' }), 'btn-link']} href="#work">See my work</a>
     </div>
     <div class="hero__status" style="--i:4">
       <span class="status"><span class="status__dot" aria-hidden="true"></span>Open to internships and projects</span>

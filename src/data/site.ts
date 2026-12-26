@@ -2,11 +2,14 @@
 
 export const person = {
   name: 'Akash Vishwakarma',
-  short: 'Avi',
+  short: 'Akash',
   email: 'avi@akashvishwakarma.com',
   place: 'Ghaziabad, India',
   intro:
     'I’m Akash Vishwakarma, a computer science student at ABES Engineering College in Ghaziabad. I build full-stack React apps, share the process in public, and I’m open to a web development internship or a freelance website project.',
+  // Home page hero. Work only, no college: `intro` above stays as the résumé summary.
+  pitch:
+    'I’m Akash Vishwakarma. I design, build and deploy web apps end to end, from sign-in and dashboards to the server behind them. They’re live, so try them below.',
   resume: '/resume',
 };
 
