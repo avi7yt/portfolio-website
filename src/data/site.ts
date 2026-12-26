@@ -38,6 +38,26 @@ export const tools = [
   { group: 'Learning', items: 'AI and machine learning' },
 ];
 
+// Skills strip. `icon` is a Simple Icons slug ("si:…") or a Gravity UI icon ("g:…").
+// `site: true` marks what this portfolio itself is built with.
+export type Skill = { name: string; icon: string; site?: boolean };
+export const skills: Skill[] = [
+  { name: 'HTML', icon: 'si:Html5' },
+  { name: 'CSS', icon: 'si:Css' },
+  { name: 'JavaScript', icon: 'si:Javascript' },
+  { name: 'TypeScript', icon: 'si:Typescript', site: true },
+  { name: 'React', icon: 'si:React', site: true },
+  { name: 'Node.js', icon: 'si:Nodedotjs' },
+  { name: 'REST APIs', icon: 'g:api' },
+  { name: 'Tailwind CSS', icon: 'si:Tailwindcss', site: true },
+  { name: 'Astro', icon: 'si:Astro', site: true },
+  { name: 'GSAP', icon: 'si:Gsap', site: true },
+  { name: 'Git', icon: 'si:Git', site: true },
+  { name: 'GitHub', icon: 'si:Github', site: true },
+  { name: 'Figma', icon: 'si:Figma' },
+  { name: 'Vercel', icon: 'si:Vercel' },
+];
+
 export const featured = [
   {
     id: 'flowdo',

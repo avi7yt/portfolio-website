@@ -1,0 +1,171 @@
+---
+import * as simpleIcons from 'simple-icons';
+import { AbbrApi } from '@gravity-ui/icons';
+import { skills } from '../data/site';
+
+const gravity = { api: AbbrApi } as const;
+
+// Near-black brand colours (GitHub, Vercel, HeroUI…) would vanish in dark mode: those take the text colour.
+const luminance = (hex: string) => {
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const items = skills.map((s) => {
+  const [kind, key] = s.icon.split(':');
+  if (kind === 'si') {
+    const icon = (simpleIcons as Record<string, { path: string; hex: string } | undefined>)[`si${key}`];
+    if (!icon) throw new Error(`Unknown Simple Icon: ${key}`);
+    const brand = luminance(icon.hex) < 0.02 ? null : `#${icon.hex}`;
+    return { ...s, path: icon.path, brand };
+  }
+  const Comp = gravity[key as keyof typeof gravity];
+  if (!Comp) throw new Error(`Unknown Gravity icon: ${key}`);
+  return { ...s, Comp };
+});
+---
+<section class="section wide skills" id="skills" aria-labelledby="skills-title">
+  <div class="section__head">
+    <h2 id="skills-title">Skills</h2>
+    <div class="skills__meta">
+      <span class="skills__key"><span class="skills__dot" aria-hidden="true"></span>Used to build this site</span>
+      <span class="count">{items.length} skills</span>
+    </div>
+  </div>
+
+  <div class="marquee">
+    <div class="marquee__track">
+      {[0, 1].map((copy) => (
+        <ul
+          class="marquee__list"
+          aria-label={copy ? undefined : 'Skills'}
+          aria-hidden={copy ? 'true' : undefined}
+          data-clone={copy ? '' : undefined}
+        >
+          {items.map((s) => (
+            <li class:list={['skill', { 'skill--site': s.site }]}>
+              {'path' in s ? (
+                <svg class="skill__icon" viewBox="0 0 24 24" aria-hidden="true" style={s.brand ? `--brand:${s.brand}` : undefined}>
+                  <path d={s.path} />
+                </svg>
+              ) : (
+                <s.Comp className="skill__icon skill__icon--plain" width={56} height={56} aria-hidden="true" />
+              )}
+              <span class="skill__name">{s.name}</span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import gsap from 'gsap';
+  import { Observer } from 'gsap/Observer';
+
+  gsap.registerPlugin(Observer);
+
+  const DRIFT = 40; // px per second when left alone
+  const WHEEL_GAIN = 1.4; // px moved per px of wheel/trackpad delta
+  const CATCH_UP = 9; // how fast queued wheel distance is played out (higher = snappier stop)
+
+  const section = document.getElementById('skills');
+  const strip = section?.querySelector<HTMLElement>('.marquee');
+  const track = strip?.querySelector<HTMLElement>('.marquee__track');
+
+  if (section && strip && track) {
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      section.classList.add('is-moving');
+
+      const state = { speed: DRIFT }; // drift speed, eased by GSAP
+      let pos = 0; // distance travelled, px
+      let queued = 0; // wheel/throw distance still to play out, px
+      let half = track.offsetWidth / 2; // width of one copy of the list
+      const setX = gsap.quickSetter(track, 'x', 'px') as (v: number) => void;
+      const wrap = gsap.utils.wrap(0, 1);
+
+      const tick = (_t: number, dtMs: number) => {
+        const dt = Math.min(dtMs, 64) / 1000;
+        const step = queued * (1 - Math.exp(-CATCH_UP * dt)); // eases out: fast while scrolling, settles when you stop
+        queued -= step;
+        pos += state.speed * dt + step;
+        setX(-wrap(pos / half) * half);
+      };
+
+      // Drift eases down on hover and back up to its slow pace on hover out.
+      const driftTo = (speed: number, duration: number) =>
+        gsap.to(state, { speed, duration, ease: 'power2.out', overwrite: true });
+
+      let pressed = false;
+      const onEnter = (e: PointerEvent) => { if (e.pointerType === 'mouse') driftTo(0, 0.5); };
+      const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse' && !pressed) driftTo(DRIFT, 1.4); };
+      strip.addEventListener('pointerenter', onEnter);
+      strip.addEventListener('pointerleave', onLeave);
+
+      // Scrolling over the strip moves it sideways, fast, and stops when the scrolling stops.
+      const wheel = Observer.create({
+        target: strip,
+        type: 'wheel',
+        preventDefault: true,
+        onChange(self) {
+          const d = Math.abs(self.deltaX) > Math.abs(self.deltaY) ? self.deltaX : self.deltaY;
+          queued += d * WHEEL_GAIN;
+        },
+      });
+
+      // Touch and mouse drag: follows the finger 1:1, a flick carries on and glides out.
+      const drag = Observer.create({
+        target: strip,
+        type: 'pointer,touch',
+        lockAxis: true,
+        dragMinimum: 4,
+        onPress() {
+          pressed = true;
+          strip.classList.add('is-dragging');
+          driftTo(0, 0.3);
+        },
+        onChangeX(self) {
+          if (!self.isPressed) return;
+          queued = 0;
+          pos -= self.deltaX;
+        },
+        onRelease(self) {
+          pressed = false;
+          strip.classList.remove('is-dragging');
+          if (self.axis === 'x') queued -= gsap.utils.clamp(-1600, 1600, self.velocityX) * 0.3;
+          if (!strip.matches(':hover')) driftTo(DRIFT, 1.4);
+        },
+      });
+
+      const ro = new ResizeObserver(() => { half = track.offsetWidth / 2 || half; });
+      ro.observe(track);
+
+      // Only run while the strip is on screen.
+      let running = false;
+      const io = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting && !running) gsap.ticker.add(tick);
+        if (!entry.isIntersecting && running) gsap.ticker.remove(tick);
+        running = entry.isIntersecting;
+      });
+      io.observe(strip);
+
+      return () => {
+        gsap.ticker.remove(tick);
+        wheel.kill();
+        drag.kill();
+        strip.removeEventListener('pointerenter', onEnter);
+        strip.removeEventListener('pointerleave', onLeave);
+        ro.disconnect();
+        io.disconnect();
+        gsap.set(track, { clearProps: 'transform' });
+        section.classList.remove('is-moving');
+      };
+    });
+  }
+</script>

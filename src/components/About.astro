@@ -1,6 +1,6 @@
 ---
 import Facts from './Facts.astro';
-import { education, tools } from '../data/site';
+import { education } from '../data/site';
 ---
 <section class="section col" id="about" aria-labelledby="about-title">
   <div class="section__head"><h2 id="about-title">About</h2></div>
@@ -12,7 +12,3 @@ import { education, tools } from '../data/site';
   <Facts items={education} />
 </section>
 
-<section class="section col" aria-labelledby="tools-title">
-  <div class="section__head"><h2 id="tools-title">What I work with</h2></div>
-  <Facts items={tools.map((t) => ({ label: t.group, value: t.items }))} />
-</section>
