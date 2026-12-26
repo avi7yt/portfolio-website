@@ -30,34 +30,105 @@ const projects = await Promise.all(
   })),
 );
 ---
-<section class="section section--work wide" id="work" aria-labelledby="work-title">
+<section class="section section--work wide work" id="work" aria-labelledby="work-title">
   <div class="section__head">
     <h2 id="work-title">Selected work</h2>
     <span class="count">{projects.length} live projects</span>
   </div>
 
-  {projects.map((p) => (
-    <article class="project" aria-labelledby={`${p.id}-title`}>
-      <ProjectShot client:visible name={p.name} full={p.full} detail={p.detail} caption={p.caption} eager={p.eager} />
-      <div class="project__body">
-        <div class="project__intro">
-          <div class="project__head">
-            <h3 class="project__name" id={`${p.id}-title`}>{p.name}</h3>
-            <span class="status"><span class="status__dot" aria-hidden="true"></span>Live</span>
+  <div class="work__viewport">
+    <div class="work__track">
+      {projects.map((p) => (
+        <article class="project" aria-labelledby={`${p.id}-title`}>
+          <ProjectShot client:visible name={p.name} full={p.full} detail={p.detail} caption={p.caption} eager={p.eager} />
+          <div class="project__info">
+            <div class="project__head">
+              <h3 class="project__name" id={`${p.id}-title`}>{p.name}</h3>
+              <span class="status"><span class="status__dot" aria-hidden="true"></span>Live</span>
+            </div>
+            <p class="project__lede">{p.lede}</p>
+            <p class="project__links">
+              <a class="demo-link" href={p.live} data-demo={p.id} data-demo-name={p.name}>
+                Try {p.name} live
+              </a>
+              <Link href={p.source} target="_blank" rel="noopener" className="mono text-sm gap-1.5 text-muted">
+                <LogoGithub width={14} height={14} />
+                Source
+              </Link>
+            </p>
+            <Facts items={[...p.facts]} />
           </div>
-          <p class="project__lede">{p.lede}</p>
-          <p class="project__links">
-            <a class="demo-link" href={p.live} data-demo={p.id} data-demo-name={p.name}>
-              Try {p.name} live
-            </a>
-            <Link href={p.source} target="_blank" rel="noopener" className="mono text-sm gap-1.5 text-muted">
-              <LogoGithub width={14} height={14} />
-              Source
-            </Link>
-          </p>
-        </div>
-        <Facts items={[...p.facts]} />
-      </div>
-    </article>
-  ))}
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <div class="work__progress" aria-hidden="true" style={`--n:${projects.length}`}><span></span></div>
 </section>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const section = document.getElementById('work');
+  const viewport = section?.querySelector<HTMLElement>('.work__viewport');
+  const track = section?.querySelector<HTMLElement>('.work__track');
+  const fill = section?.querySelector<HTMLElement>('.work__progress span');
+
+  if (section && viewport && track && fill) {
+    const panels = [...track.querySelectorAll<HTMLElement>('.project')];
+    const n = panels.length;
+    const setProgress = (p: number) => fill.style.setProperty('--p', String(gsap.utils.clamp(0, 1, p)));
+
+    // Phones, tablets, reduced motion: native swipe carousel; the bar follows its scroll position.
+    const onNativeScroll = () => {
+      const max = viewport.scrollWidth - viewport.clientWidth;
+      setProgress(max > 0 ? viewport.scrollLeft / max : 0);
+    };
+    viewport.addEventListener('scroll', onNativeScroll, { passive: true });
+
+    // Desktop: pin the section and turn vertical scroll into horizontal travel, snapping to each project.
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 56rem) and (min-height: 40rem) and (prefers-reduced-motion: no-preference)', () => {
+      section.classList.add('is-pinned');
+      viewport.scrollLeft = 0;
+      const distance = () => track.scrollWidth - viewport.clientWidth;
+
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: () => `+=${distance()}`,
+          pin: true,
+          scrub: 0.6,
+          snap: n > 1 ? { snapTo: 1 / (n - 1), duration: { min: 0.25, max: 0.6 }, delay: 0.05, ease: 'power2.inOut' } : undefined,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => setProgress(self.progress),
+        },
+      });
+
+      // Keyboard: tabbing into an off-screen project scrolls the page to it.
+      const onFocus = (e: FocusEvent) => {
+        const i = panels.findIndex((p) => p.contains(e.target as Node));
+        const st = tween.scrollTrigger;
+        if (i < 0 || !st || n < 2) return;
+        const y = st.start + (st.end - st.start) * (i / (n - 1));
+        // After the browser's own focus scroll, so it can't undo this.
+        requestAnimationFrame(() => {
+          if (Math.abs(window.scrollY - y) > 4) window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+        });
+      };
+      track.addEventListener('focusin', onFocus);
+
+      return () => {
+        track.removeEventListener('focusin', onFocus);
+        section.classList.remove('is-pinned');
+        onNativeScroll();
+      };
+    });
+  }
+</script>

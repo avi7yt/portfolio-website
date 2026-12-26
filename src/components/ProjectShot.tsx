@@ -19,7 +19,7 @@ export default function ProjectShot({ name, full, detail, caption, eager }: Prop
     <img
       src={data.src}
       srcSet={data.srcset}
-      sizes="(max-width: 70rem) 100vw, 68rem"
+      sizes="(max-width: 56rem) 88vw, 42rem"
       width={data.width}
       height={data.height}
       alt={data.alt}
