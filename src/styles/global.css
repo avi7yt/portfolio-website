@@ -192,13 +192,14 @@ html.is-smooth #smooth-wrapper { overflow: clip !important; }
 .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; margin-top: 2.25rem; }
 .hero__status { margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-family: var(--font-mono); font-size: 0.8125rem; color: var(--muted); }
 
-/* Hero stack: Flowdo's three layers, assembled. --spread (0 together, 1 apart) and
+/* Hero stack: Flowdo's three layers, assembled. --spread (load) plus --drift (scroll),
+   0 together and 1 apart, and
    --tilt-x/--tilt-y (unitless degrees) are driven by the script in HeroStack.astro. */
 .hero__grid { display: grid; gap: 3rem; }
 .stack { margin: 0; container-type: inline-size; perspective: 1800px; }
 .stack__scene {
-  --spread: 0; --tilt-x: 0; --tilt-y: 0;
-  --gap: calc(0.75rem + var(--spread) * 6rem);
+  --spread: 0; --drift: 0; --tilt-x: 0; --tilt-y: 0;
+  --gap: calc(0.75rem + min(1, var(--spread) + var(--drift)) * 6rem);
   position: relative; width: 72%; aspect-ratio: 2000 / 1254; margin: 40cqw auto 0 16cqw;
   transform-style: preserve-3d;
   transform: rotateY(calc(var(--tilt-y) * 1deg)) rotateX(calc(52deg + var(--tilt-x) * 1deg)) rotateZ(-36deg);

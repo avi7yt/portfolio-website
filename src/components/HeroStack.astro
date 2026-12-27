@@ -43,54 +43,57 @@ const routes: [string, string][] = [
 
   if (hero && scene) {
     const mm = gsap.matchMedia();
+    let assembled = false; // the intro plays once per page, not again on every breakpoint change
+
     mm.add(
-      {
-        desktop: '(min-width: 56rem)',
-        fine: '(hover: hover) and (pointer: fine)',
-        motion: '(prefers-reduced-motion: no-preference)',
-      },
+      { desktop: '(min-width: 56rem)', motion: '(prefers-reduced-motion: no-preference)' },
       (ctx) => {
-        const { desktop, fine, motion } = ctx.conditions!;
+        const { desktop, motion } = ctx.conditions!;
         if (!motion) return; // CSS already shows the stack assembled and still
 
         // Phones: the stack sits below the buttons, so just a short settle.
         if (!desktop) {
-          gsap.fromTo(scene, { '--spread': 0.3 }, { '--spread': 0, duration: 0.6, ease: 'power3.out' });
+          if (assembled) gsap.set(scene, { '--spread': 0 });
+          else gsap.fromTo(scene, { '--spread': 0.3 }, { '--spread': 0, duration: 0.6, ease: 'power3.out', onComplete: () => { assembled = true; } });
           return;
         }
 
-        // Load: the layers come together. Scrolling the hero away pulls them apart again;
-        // that trigger starts only once they've landed, so the two never fight.
-        gsap.fromTo(scene, { '--spread': 1 }, {
-          '--spread': 0, duration: 1.5, ease: 'power3.out', delay: 0.15,
-          onComplete: ctx.add(() => {
-            gsap.fromTo(scene, { '--spread': 0 }, {
-              '--spread': 1, ease: 'none', immediateRender: false,
-              scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
-            });
-          }),
+        // Scrolling the hero away pulls the layers apart again. It drives its own variable
+        // (--drift), which CSS adds to --spread, so it can never fight the load animation.
+        gsap.fromTo(scene, { '--drift': 0 }, {
+          '--drift': 1, ease: 'none',
+          scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.5 },
         });
 
-        if (!fine) return;
-        // The stack leans a little toward the cursor while it's over the hero.
-        const tiltX = gsap.quickTo(scene, '--tilt-x', { duration: 0.6, ease: 'power3' });
-        const tiltY = gsap.quickTo(scene, '--tilt-y', { duration: 0.6, ease: 'power3' });
-        const onMove = (e: PointerEvent) => {
-          const r = hero.getBoundingClientRect();
-          const nx = gsap.utils.clamp(-1, 1, ((e.clientX - r.left) / r.width) * 2 - 1);
-          const ny = gsap.utils.clamp(-1, 1, ((e.clientY - r.top) / r.height) * 2 - 1);
-          tiltY(nx * TILT);
-          tiltX(-ny * TILT * 0.75);
-        };
-        const onLeave = () => { tiltX(0); tiltY(0); };
-        hero.addEventListener('pointermove', onMove);
-        hero.addEventListener('pointerleave', onLeave);
-        return () => {
-          hero.removeEventListener('pointermove', onMove);
-          hero.removeEventListener('pointerleave', onLeave);
-          gsap.set(scene, { '--tilt-x': 0, '--tilt-y': 0 });
-        };
+        if (assembled) { gsap.set(scene, { '--spread': 0 }); return; }
+        // Load: the layers come together.
+        gsap.fromTo(scene, { '--spread': 1 }, {
+          '--spread': 0, duration: 1.5, ease: 'power3.out', delay: 0.15,
+          onComplete: () => { assembled = true; },
+        });
       },
     );
+
+    // The stack leans a little toward the cursor while it's over the hero. Separate, so a
+    // pointer change (plugging in a mouse) doesn't rebuild the assembly above.
+    mm.add('(min-width: 56rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+      const tiltX = gsap.quickTo(scene, '--tilt-x', { duration: 0.6, ease: 'power3' });
+      const tiltY = gsap.quickTo(scene, '--tilt-y', { duration: 0.6, ease: 'power3' });
+      const onMove = (e: PointerEvent) => {
+        const r = hero.getBoundingClientRect();
+        const nx = gsap.utils.clamp(-1, 1, ((e.clientX - r.left) / r.width) * 2 - 1);
+        const ny = gsap.utils.clamp(-1, 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+        tiltY(nx * TILT);
+        tiltX(-ny * TILT * 0.75);
+      };
+      const onLeave = () => { tiltX(0); tiltY(0); };
+      hero.addEventListener('pointermove', onMove);
+      hero.addEventListener('pointerleave', onLeave);
+      return () => {
+        hero.removeEventListener('pointermove', onMove);
+        hero.removeEventListener('pointerleave', onLeave);
+        gsap.set(scene, { '--tilt-x': 0, '--tilt-y': 0 });
+      };
+    });
   }
 </script>
