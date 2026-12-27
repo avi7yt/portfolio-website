@@ -1,8 +1,10 @@
 ---
 import { buttonVariants } from '@heroui/react';
 import { person } from '../data/site';
+import HeroStack from './HeroStack.astro';
 ---
-<section class="hero col" id="top" aria-labelledby="hero-title">
+<section class="hero wide" id="top" aria-labelledby="hero-title">
+  <div class="hero__grid">
   <div class="reveal">
     <h1 id="hero-title" style="--i:0">
       <span class="line">I build <span class="nowrap">full-stack</span> apps</span>
@@ -17,5 +19,7 @@ import { person } from '../data/site';
       <span class="status"><span class="status__dot" aria-hidden="true"></span>Open to internships and projects</span>
       <span>{person.place}</span>
     </div>
+  </div>
+  <HeroStack />
   </div>
 </section>

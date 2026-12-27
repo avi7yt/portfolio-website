@@ -1,0 +1,96 @@
+---
+import { Image } from 'astro:assets';
+import flowdo from '../assets/flowdo.webp';
+// Every route and field below is from github.com/avi7yt/Flowdo (backend/src/routes, backend/src/models/Task.js).
+const routes: [string, string][] = [
+  ['POST', '/api/auth/login'],
+  ['GET', '/api/tasks'],
+  ['PATCH', '/api/tasks/complete/:id'],
+  ['GET', '/api/tasks/stats/analytics'],
+];
+---
+<figure class="stack" aria-label="Flowdo, one of my apps, shown as its three layers: interface, server and database">
+  <div class="stack__scene">
+    <div class="stack__layer stack__layer--ui" data-layer="ui" style="--k:0">
+      <Image src={flowdo} alt="Flowdo dashboard" loading="eager" widths={[640, 1000, 1400]} sizes="(max-width: 56rem) 88vw, 34rem" class="stack__img" />
+      <span class="stack__label">React · Vite</span>
+    </div>
+    <div class="stack__layer stack__layer--code" data-layer="api" style="--k:1">
+      <span class="stack__label">Express · JWT</span>
+      <pre class="stack__code">{routes.map(([m, p]) => <span class="stack__line"><span class="stack__method">{m.padEnd(5, ' ')}</span> {p}{'\n'}</span>)}</pre>
+    </div>
+    <div class="stack__layer stack__layer--code" data-layer="db" style="--k:2">
+      <span class="stack__label">MongoDB · Mongoose</span>
+      <pre class="stack__code">&#123; title: 'Plan sprint review',
+  priority: 'high', repeat: 'weekly',
+  dueDate: ISODate('2027-01-08'),
+  completed: false &#125;</pre>
+    </div>
+  </div>
+  <figcaption class="stack__caption"><a href="#work">Flowdo, end to end</a></figcaption>
+</figure>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import '../scripts/smooth.ts'; // smoother first, so the scroll-out trigger reads the smoothed scroll
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const hero = document.querySelector<HTMLElement>('.hero');
+  const scene = document.querySelector<HTMLElement>('.stack__scene');
+  const TILT = 8; // most the stack leans toward the cursor, in degrees
+
+  if (hero && scene) {
+    const mm = gsap.matchMedia();
+    mm.add(
+      {
+        desktop: '(min-width: 56rem)',
+        fine: '(hover: hover) and (pointer: fine)',
+        motion: '(prefers-reduced-motion: no-preference)',
+      },
+      (ctx) => {
+        const { desktop, fine, motion } = ctx.conditions!;
+        if (!motion) return; // CSS already shows the stack assembled and still
+
+        // Phones: the stack sits below the buttons, so just a short settle.
+        if (!desktop) {
+          gsap.fromTo(scene, { '--spread': 0.3 }, { '--spread': 0, duration: 0.6, ease: 'power3.out' });
+          return;
+        }
+
+        // Load: the layers come together. Scrolling the hero away pulls them apart again;
+        // that trigger starts only once they've landed, so the two never fight.
+        gsap.fromTo(scene, { '--spread': 1 }, {
+          '--spread': 0, duration: 1.5, ease: 'power3.out', delay: 0.15,
+          onComplete: ctx.add(() => {
+            gsap.fromTo(scene, { '--spread': 0 }, {
+              '--spread': 1, ease: 'none', immediateRender: false,
+              scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
+            });
+          }),
+        });
+
+        if (!fine) return;
+        // The stack leans a little toward the cursor while it's over the hero.
+        const tiltX = gsap.quickTo(scene, '--tilt-x', { duration: 0.6, ease: 'power3' });
+        const tiltY = gsap.quickTo(scene, '--tilt-y', { duration: 0.6, ease: 'power3' });
+        const onMove = (e: PointerEvent) => {
+          const r = hero.getBoundingClientRect();
+          const nx = gsap.utils.clamp(-1, 1, ((e.clientX - r.left) / r.width) * 2 - 1);
+          const ny = gsap.utils.clamp(-1, 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+          tiltY(nx * TILT);
+          tiltX(-ny * TILT * 0.75);
+        };
+        const onLeave = () => { tiltX(0); tiltY(0); };
+        hero.addEventListener('pointermove', onMove);
+        hero.addEventListener('pointerleave', onLeave);
+        return () => {
+          hero.removeEventListener('pointermove', onMove);
+          hero.removeEventListener('pointerleave', onLeave);
+          gsap.set(scene, { '--tilt-x': 0, '--tilt-y': 0 });
+        };
+      },
+    );
+  }
+</script>
